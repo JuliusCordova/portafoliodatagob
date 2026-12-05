@@ -27,6 +27,9 @@ type NavigationItem = {
 };
 
 const navigationItems: NavigationItem[] = [
+  { href: "/?view=demands", label: "Demandas", description: "Bandeja y detalle" },
+  { href: "/?view=committee", label: "Evaluación y scoring", description: "Validación operativa", requiredRoles: ["committee_member","data_architect","platform_admin"] },
+  { href: "/agent-governance", label: "Gobierno de IA", description: "AgentOps y trazabilidad" },
   {
     href: "/intake",
     label: "Intake conversacional",
@@ -36,7 +39,7 @@ const navigationItems: NavigationItem[] = [
   },
   {
     href: "/",
-    label: "Dashboard principal",
+    label: "Panel principal",
     description: "Backlog, scoring y vista ejecutiva"
   },
   {
@@ -48,7 +51,7 @@ const navigationItems: NavigationItem[] = [
   },
   {
     href: "/governance-catalog",
-    label: "Catálogo de gobierno",
+    label: "Patrones y Políticas",
     description: "Mantener políticas, arquitecturas y trazabilidad del catálogo",
     requiredRoles: ["committee_member"],
     strictRoles: true,
@@ -57,14 +60,14 @@ const navigationItems: NavigationItem[] = [
   },
   {
     href: "/sponsor-review",
-    label: "Sponsor review",
+    label: "Revisión ejecutiva",
     description: "Paquete ejecutivo imprimible y evidencia de decisión",
     requiredRoles: ["executive", "committee_member", "data_architect", "platform_admin"],
     guardrail: "Requiere rol ejecutivo, comité o arquitectura para revisar paquetes"
   },
   {
     href: "/sponsor-followup",
-    label: "Sponsor follow-up",
+    label: "Seguimiento",
     description: "SLA, vencimientos y cola ejecutiva de seguimiento",
     requiredRoles: ["executive", "committee_member", "data_architect", "platform_admin"],
     guardrail: "Requiere rol ejecutivo, comité o arquitectura para ver seguimiento sponsor"
@@ -90,6 +93,8 @@ function roleLabel(roles: string[]) {
 
 export default function ProductNavigation() {
   const pathname = usePathname();
+  const [currentUrl, setCurrentUrl] = useState("");
+  useEffect(()=>{const sync=()=>setCurrentUrl(window.location.pathname+window.location.search);sync();window.addEventListener("popstate",sync);return ()=>window.removeEventListener("popstate",sync);},[pathname]);
   const [session, setSession] = useState<WebSession | null>(null);
 
   useEffect(() => {
@@ -113,32 +118,35 @@ export default function ProductNavigation() {
   const roles = useMemo(() => session?.roles ?? [], [session]);
   const currentRoleLabel = roleLabel(roles);
 
-  if (pathname?.startsWith("/agent-governance")) return null;
+
 
   return (
     <nav className={styles.shell} aria-label="ATLAS product navigation">
       <div className={styles.brandBlock}>
-        <span className={styles.eyebrow}>ATLAS DataGob</span>
-        <strong>Demand Governance Cockpit</strong>
+        <span className={styles.eyebrow}>ATLAS DataGob · V2</span>
+        <strong>Gestión de demandas</strong>
         <small className={styles.sessionHint}>
           {session ? `${currentRoleLabel} · ${session.user}` : "Sesión cargando"}
         </small>
       </div>
       <div className={styles.links}>
-        {navigationItems.map((item) => {
+        {[...navigationItems].sort((a, b) => Number(b.href === "/") - Number(a.href === "/")).map((item) => {
           const allowed = hasAccess(roles, item);
-          if (!allowed && item.hiddenWhenRestricted) return null;
+          // Show restricted capabilities as locked, without access to data or actions.
           return (
             <a
               key={item.href}
-              href={item.href}
-              className={`${styles.link} ${allowed ? styles.allowed : styles.restricted}`}
+              href={allowed ? item.href : undefined}
+              aria-disabled={!allowed}
+              title={allowed ? item.description : item.guardrail ?? "Acceso restringido"}
+              className={`${styles.link} ${allowed ? styles.allowed : styles.restricted} ${(currentUrl || pathname) === item.href ? styles.active : ""}`}
+              aria-current={(currentUrl || pathname) === item.href ? "page" : undefined}
               aria-label={allowed ? item.label : `${item.label}. ${item.guardrail}`}
             >
-              <span>{item.label}</span>
-              <small>{allowed ? item.description : item.guardrail ?? item.description}</small>
+              <span>{item.href === "/intake" ? "Nueva demanda" : item.label}</span>
+              
               {item.requiredRoles?.length ? (
-                <em className={allowed ? styles.accessOk : styles.accessWarn}>{allowed ? "Acción habilitada" : "Acceso restringido"}</em>
+                !allowed ? <em className={styles.accessWarn}>Restringido</em> : null
               ) : null}
             </a>
           );

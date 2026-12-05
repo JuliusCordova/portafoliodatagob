@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import ProductNavigation from "../components/ProductNavigation";
 import styles from "./GovernanceCatalog.module.css";
 
 type CatalogKind = "policies" | "architecture_patterns";
@@ -392,7 +391,7 @@ export default function GovernanceCatalogPage() {
       <main className={styles.restricted}>
         <div className={styles.restrictedCard}>
           <span className={styles.eyebrow}>ATLAS DataGob · Acceso restringido</span>
-          <h1>Catálogo de Gobierno</h1>
+          <h1>Patrones y Políticas</h1>
           <p>Esta capacidad es de uso exclusivo de miembros del Comité Operativo.</p>
           <p className={styles.muted}>
             Los usuarios de negocio pueden consultar las políticas vigentes únicamente a través del Intake conversacional de ATLAS.
@@ -420,11 +419,10 @@ export default function GovernanceCatalogPage() {
 
   return (
     <main className={styles.page}>
-      <ProductNavigation />
       <section className={styles.hero}>
         <div>
           <span className={styles.eyebrow}>Comité Operativo · Control Plane</span>
-          <h1>Catálogo de Gobierno</h1>
+          <h1>Patrones y Políticas</h1>
           <p>
             Mantén políticas y patrones de arquitectura versionados sin editar Cloud Storage manualmente.
             Solo las versiones activas son consumidas por el agente conversacional.
@@ -437,7 +435,7 @@ export default function GovernanceCatalogPage() {
         </div>
       </section>
 
-      <section className={styles.tabs} aria-label="Catálogo de gobierno">
+      <section className={styles.tabs} aria-label="Patrones y Políticas">
         <button className={tab === "policies" ? styles.tabActive : styles.tab} onClick={() => switchTab("policies")}>
           Políticas
         </button>
