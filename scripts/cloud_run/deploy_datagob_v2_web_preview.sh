@@ -24,7 +24,14 @@ snapshot "$API_SERVICE" > "$tmp/api-before.json"
 jq -n --arg api "$API_URL" '{"ATLAS_INTERNAL_API_BASE":$api,"ATLAS_WEB_IDENTITY_MODE":"static","ATLAS_WEB_DEMO_USER":"datagob-v2-preview@atlas.local","ATLAS_WEB_DEMO_ROLES":"viewer"}' > "$tmp/env.json"
 SA="$(jq -er '.spec.template.spec.serviceAccountName | select(length>0)' "$tmp/stable.json")"
 if jq -e --arg name "$PREVIEW_WEB" 'any(.[]; .metadata.name==$name)' "$tmp/services.json" >/dev/null; then
-  echo "Preview already exists; refusing overwrite. Review service and IAM first."; exit 1
+  [[ "${UPDATE_PREVIEW:-false}" == "true" ]] || { echo "Preview exists. Set UPDATE_PREVIEW=true to update only V2."; exit 1; }
+  gcloud run services get-iam-policy "$PREVIEW_WEB" --project "$PROJECT" --region "$REGION" --format=json | jq -e '[.bindings[]?.members[]?] | all(. != "allUsers" and . != "allAuthenticatedUsers")' >/dev/null
+fi
+# Retain existing governance-admin endpoint if configured, without changing the service.
+GOV_URL="$(jq -r '.spec.template.spec.containers[0].env[]? | select(.name=="ATLAS_INTERNAL_GOVERNANCE_ADMIN_BASE") | .value // empty' "$tmp/stable.json")"
+if [[ -n "$GOV_URL" ]]; then
+  jq --arg gov "$GOV_URL" '. + {ATLAS_INTERNAL_GOVERNANCE_ADMIN_BASE:$gov}' "$tmp/env.json" > "$tmp/env-next.json"
+  mv "$tmp/env-next.json" "$tmp/env.json"
 fi
 SHA="$(git rev-parse HEAD)"
 IMAGE="${REGION}-docker.pkg.dev/${PROJECT}/${AR_REPOSITORY}/atlas-datagob-web:v2-preview-${SHA:0:12}"

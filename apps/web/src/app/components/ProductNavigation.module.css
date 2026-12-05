@@ -18,3 +18,5 @@
  .link { min-width: 145px; }
 }
 @media print { .shell { display: none; } }
+
+.link {gap:3px;padding:10px 12px;min-height:40px}.link[aria-disabled="true"]{cursor:not-allowed;opacity:.8}.accessWarn{font-size:.68rem}.shell{gap:18px}.links{gap:3px}

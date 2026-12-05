@@ -90,7 +90,7 @@ type DemandRecord = {
 type PersistedValidationResponse = { demand: DemandRecord; validation: ValidationResult };
 type BacklogResponse = { count: number; demands: DemandRecord[] };
 type RuntimeMode = "demo" | "api" | "error" | "loading";
-type ActiveView = "intake" | "committee" | "executive";
+type ActiveView = "intake" | "committee" | "executive" | "demands";
 type PillTone = "neutral" | "ok" | "warn" | "risk" | "dark";
 type PriorityLabel = "Alta" | "Media" | "Backlog" | "Reformular" | "Pendiente";
 type ScoreScaleKey = "impact" | "alignment" | "data" | "technical" | "effort" | "risk" | "reuse";
@@ -330,6 +330,27 @@ function percentage(value: number, total: number) {
 
 export default function HomePage() {
   const [activeView, setActiveView] = useState<ActiveView>("executive");
+  const [roles, setRoles] = useState<string[]>([]);
+  const canEvaluate = roles.some(role => ["committee_member","data_architect","platform_admin"].includes(role));
+  const canIntake = roles.some(role => ["data_owner","data_steward","data_architect","platform_admin"].includes(role));
+  const [readDetail, setReadDetail] = useState<DemandRecord | null>(null);
+  const [pageIndex, setPageIndex] = useState(0);
+  useEffect(() => {
+    const sync = () => {
+      const view = new URLSearchParams(window.location.search).get("view");
+      setActiveView(view === "demands" || view === "committee" || view === "intake" ? view : "executive");
+    };
+    sync();
+    window.addEventListener("popstate", sync);
+    fetch("/api/session", {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(p => setRoles(Array.isArray(p?.session?.roles) ? p.session.roles : [])).catch(() => setRoles([]));
+    return () => window.removeEventListener("popstate", sync);
+  }, []);
+  function navigate(view: ActiveView) {
+    setActiveView(view);
+    setReadDetail(null);
+    window.history.pushState(null, "", view === "executive" ? "/" : "/?view=" + view);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  }
   const [title, setTitle] = useState("Validación de calidad de clientes para dashboard ejecutivo");
   const [description, setDescription] = useState(
     "Necesitamos integrar datos de clientes desde fuentes operacionales, llevarlos a Bronze, Silver y Gold, crear controles de calidad y publicar un dashboard ejecutivo."
@@ -411,8 +432,8 @@ export default function HomePage() {
     return backlog.filter((item) => {
       const priority = priorityFromDemand(item);
       const matchesText = !q || `${item.demand_id} ${item.request.title} ${item.request.description}`.toLowerCase().includes(q);
-      const matchesArea = filterArea === "Todas" || item.request.requester_area === filterArea;
-      const matchesDomain = filterDomain === "Todos" || item.request.domain_hint === filterDomain;
+      const matchesArea = filterArea === "Todas" || (item.request.requester_area || "No definida") === filterArea;
+      const matchesDomain = filterDomain === "Todos" || (item.request.domain_hint || "No definido") === filterDomain;
       const matchesStatus = filterStatus === "Todos" || item.status === filterStatus;
       const matchesPriority = filterPriority === "Todas" || priority === filterPriority;
       return matchesText && matchesArea && matchesDomain && matchesStatus && matchesPriority;
@@ -463,6 +484,15 @@ export default function HomePage() {
     };
   }, [backlog]);
 
+  const pageSize = 15;
+  useEffect(() => setPageIndex(0), [filterArea, filterDomain, filterStatus, filterPriority, searchText]);
+  const pageCount = Math.max(1, Math.ceil(filteredBacklog.length / pageSize));
+  const safePage = Math.min(pageIndex, pageCount - 1);
+  const visibleRows = filteredBacklog.slice(safePage * pageSize, (safePage + 1) * pageSize);
+  function showDemands(priority = "Todas", status = "Todos") {
+    setFilterArea("Todas"); setFilterDomain("Todos"); setFilterPriority(priority); setFilterStatus(status); setSearchText(""); setPageIndex(0);
+    navigate("demands");
+  }
   const topCases = useMemo(
     () =>
       [...backlog]
@@ -562,6 +592,7 @@ export default function HomePage() {
   }
 
   async function validateRequest() {
+    if (!canIntake) return;
     try {
       setMode("loading");
       setConnectionMessage("Validando solicitud y registrando inputs del Data Owner...");
@@ -593,7 +624,7 @@ export default function HomePage() {
       setSelectedDemandId(updated.demand.demand_id);
       setConnectionMessage(`Solicitud ${updated.demand.demand_id} enviada al Comité Operativo con checklist del Data Owner.`);
       await loadBacklog(updated.demand.demand_id);
-      setActiveView("committee");
+      navigate("committee");
       openEditor(updated.demand);
     } catch (error) {
       const message = error instanceof Error ? error.message : "Error desconocido al conectar con el API.";
@@ -683,6 +714,7 @@ export default function HomePage() {
   }
 
   async function saveEditor() {
+    if (!canEvaluate) return;
     if (!selectedDemand) return;
     try {
       setActionLoading(true);
@@ -701,6 +733,7 @@ export default function HomePage() {
   }
 
   async function calculateScore() {
+    if (!canEvaluate) return;
     if (!selectedDemand) return;
     if (!drawerOwnerComplete || !drawerCommitteeComplete) {
       setEditMessage("Completa y valida los checklists del Data Owner y Comité antes de calcular score.");
@@ -757,6 +790,7 @@ export default function HomePage() {
   }
 
   async function sendToExecutiveCommittee() {
+    if (!canEvaluate) return;
     if (!selectedDemand) return;
 
     const persistedScore = scoreFromDemand(selectedDemand);
@@ -844,6 +878,7 @@ export default function HomePage() {
   }
 
   async function updateDemandStatus(status: string, decision: string, comment: string) {
+    if (!canEvaluate) return;
     if (!selectedDemand) return;
     try {
       setActionLoading(true);
@@ -869,37 +904,32 @@ export default function HomePage() {
 
   return (
     <main className="app-shell">
-      <section className="app-hero">
-        <div>
-          <p className="eyebrow">ATLAS DataGob · Portafolio</p>
-          <h1>{activeView === "intake" ? "Intake conversacional del Data Owner" : activeView === "committee" ? "Evaluación de demandas" : "Panel de priorización"}</h1>
-          <p className="hero-copy">
-            {activeView === "intake"
-              ? "El Data Owner registra la solicitud, valor de negocio y supuestos económicos como checklist guiado."
-              : activeView === "committee"
-                ? "El Comité filtra, edita, valida inputs, completa criterios técnicos y recalcula score desde un panel lateral."
-                : "Comité Operativo y Estratégico revisan score, prioridad, VAN, brechas y trazabilidad del portafolio."}
-          </p>
-        </div>
-        <aside className="hero-panel">
-          <span>Estado</span>
-          <strong>{mode === "api" ? "API conectada" : mode === "loading" ? "Procesando" : mode === "error" ? "Revisar API" : "Demo local"}</strong>
-          <small>{backlogLoading ? "Sincronizando backlog..." : backlogMessage}</small>
-        </aside>
-      </section>
-
-      <nav className="view-tabs" aria-label="Vistas de ATLAS DataGob">
-        <button className={activeView === "intake" ? "active" : ""} onClick={() => setActiveView("intake")}>Nueva demanda</button>
-        <button className={activeView === "committee" ? "active" : ""} onClick={() => setActiveView("committee")}>Evaluar demandas</button>
-        <button className={activeView === "executive" ? "active" : ""} onClick={() => setActiveView("executive")}>Panel ejecutivo</button>
-      </nav>
-
-      <section className={`status-card status-${mode}`}>
-        <strong>Estado de ejecución</strong>
-        <span>{activeView === "executive" ? backlogMessage : connectionMessage}</span>
-      </section>
-
-      {activeView === "intake" && (
+      <header className="v2-page-header">
+        <div><p className="eyebrow">Portafolio / {activeView === "executive" ? "Inicio" : activeView === "demands" ? "Demandas" : activeView === "committee" ? "Evaluación" : "Registro"}</p><h1>{activeView === "executive" ? "Panel principal" : activeView === "demands" ? "Bandeja de demandas" : activeView === "committee" ? "Evaluación de demandas" : "Registro clásico"}</h1><p className="hero-copy">{backlogLoading ? "Sincronizando…" : backlogMessage}</p></div>
+        <div className="v2-header-actions"><Pill tone={mode === "api" ? "ok" : mode === "error" ? "risk" : "warn"}>{mode === "api" ? "API conectada" : mode === "error" ? "Revisar conexión" : "Sincronizando"}</Pill><button className="secondary-action" disabled={backlogLoading} onClick={() => void loadBacklog()}>Actualizar</button>{canIntake && <a className="primary-action" href="/intake">+ Nueva demanda</a>}</div>
+      </header>
+      {activeView === "intake" && !canIntake && <EmptyState title="Registro restringido" copy="El registro requiere un rol autorizado." />}
+      {activeView === "committee" && !canEvaluate && <EmptyState title="Evaluación restringida" copy="Consulta las demandas desde la bandeja en modo lectura." />}
+      {activeView === "demands" && (
+        <section className="v2-demand-layout">
+          <article className="card">
+            <div className="section-title-row"><h2>Demandas del portafolio</h2><Pill>{filteredBacklog.length} de {backlog.length}</Pill></div>
+            <div className="filters-row v2-filters">
+              <label>Buscar<input type="search" placeholder="ID, título o descripción" value={searchText} onChange={e=>setSearchText(e.target.value)}/></label>
+              <label>Área<select value={filterArea} onChange={e=>setFilterArea(e.target.value)}>{areas.map(v=><option key={v}>{v}</option>)}</select></label>
+              <label>Dominio<select value={filterDomain} onChange={e=>setFilterDomain(e.target.value)}>{domains.map(v=><option key={v}>{v}</option>)}</select></label>
+              <label>Estado<select value={filterStatus} onChange={e=>setFilterStatus(e.target.value)}>{statuses.map(v=><option key={v} value={v}>{labelize(v)}</option>)}</select></label>
+              <label>Prioridad<select value={filterPriority} onChange={e=>setFilterPriority(e.target.value)}>{["Todas","Alta","Media","Backlog","Reformular","Pendiente"].map(v=><option key={v}>{v}</option>)}</select></label>
+            </div>
+            <button className="link-button" onClick={()=>showDemands()}>Limpiar filtros</button>
+            <div className="data-grid-wrap v2-table"><table className="data-grid"><thead><tr><th>Demanda</th><th>Área / dominio</th><th>Estado</th><th>Prioridad</th><th>Score / 5</th><th>Acción</th></tr></thead><tbody>{visibleRows.map(item=><tr key={item.demand_id}><td><button className="link-button" onClick={()=>setReadDetail(item)}>{item.request.title}</button><small>{item.demand_id} · {item.data_origin === "synthetic" ? "Sintética" : item.data_origin === "operational" ? "Operativa" : "Origen no indicado"}</small></td><td>{item.request.requester_area}<small>{item.request.domain_hint}</small></td><td><Pill tone={statusTone(item.status)}>{labelize(item.status)}</Pill></td><td><Pill tone={priorityTone(priorityFromDemand(item))}>{priorityFromDemand(item)}</Pill></td><td>{scoreFromDemand(item)?.toFixed(2) ?? "—"}</td><td><button className="secondary-action small" onClick={()=>setReadDetail(item)}>Ver detalle</button></td></tr>)}</tbody></table></div>
+            {!visibleRows.length && <EmptyState title="Sin resultados" copy="Ajusta los filtros o actualiza el portafolio."/>}
+            <div className="v2-pagination"><span>Página {safePage+1} de {pageCount}</span><button className="secondary-action" disabled={safePage===0} onClick={()=>setPageIndex(safePage-1)}>Anterior</button><button className="secondary-action" disabled={safePage+1>=pageCount} onClick={()=>setPageIndex(safePage+1)}>Siguiente</button></div>
+          </article>
+          {readDetail && <aside className="card v2-detail"><div className="section-title-row"><h2>Detalle de demanda</h2><button className="icon-button" aria-label="Cerrar detalle" onClick={()=>setReadDetail(null)}>×</button></div><h3>{readDetail.request.title}</h3><p>{readDetail.request.description}</p><Pill tone={statusTone(readDetail.status)}>{labelize(readDetail.status)}</Pill><p>Score: {scoreFromDemand(readDetail)?.toFixed(2) ?? "Pendiente"} · VAN: {formatCurrency(readDetail.financials?.van_usd)}</p><p>{readDetail.committee_summary}</p>{[["Políticas",readDetail.policy_gaps],["Arquitectura",readDetail.architecture_gaps],["FinOps",readDetail.finops_gaps]].map(([title,gaps])=><details key={String(title)}><summary>{String(title)} · {(gaps as string[]).length}</summary><ul>{(gaps as string[]).map((gap,i)=><li key={i}>{gap}</li>)}</ul></details>)}<details><summary>Trazabilidad</summary><ul className="timeline">{readDetail.events.slice(-5).reverse().map((event,i)=><li key={i}><strong>{labelize(event.type)}</strong><span>{formatDate(event.timestamp)} · {event.actor}</span><p>{event.comment}</p></li>)}</ul></details>{canEvaluate && <button className="primary-action" onClick={()=>{const item=readDetail; navigate("committee");openEditor(item);}}>Evaluar demanda</button>}</aside>}
+        </section>
+      )}
+      {activeView === "intake" && canIntake && (
         <section className="view-panel intake-layout">
           <article className="card form-card">
             <div className="section-title-row">
@@ -943,8 +973,8 @@ export default function HomePage() {
         </section>
       )}
 
-      {activeView === "committee" && (
-        <section className="view-panel committee-layout">
+      {activeView === "committee" && canEvaluate && (
+        <section className={`view-panel committee-layout ${drawerOpen ? "" : "v2-no-drawer"}`}>
           <article className="card full-span">
             <div className="section-title-row">
               <div>
@@ -957,7 +987,7 @@ export default function HomePage() {
               <input placeholder="Buscar por ID, título o descripción" value={searchText} onChange={(event) => setSearchText(event.target.value)} />
               <select value={filterArea} onChange={(event) => setFilterArea(event.target.value)}>{areas.map((item) => <option key={item}>{item}</option>)}</select>
               <select value={filterDomain} onChange={(event) => setFilterDomain(event.target.value)}>{domains.map((item) => <option key={item}>{item}</option>)}</select>
-              <select value={filterStatus} onChange={(event) => setFilterStatus(event.target.value)}>{statuses.map((item) => <option key={item}>{labelize(item)}</option>)}</select>
+              <select value={filterStatus} onChange={(event) => setFilterStatus(event.target.value)}>{statuses.map((item) => <option key={item} value={item}>{labelize(item)}</option>)}</select>
               <select value={filterPriority} onChange={(event) => setFilterPriority(event.target.value)}><option>Todas</option><option>Alta</option><option>Media</option><option>Backlog</option><option>Reformular</option><option>Pendiente</option></select>
             </div>
             {filteredBacklog.length === 0 ? (
@@ -1192,9 +1222,12 @@ export default function HomePage() {
       {activeView === "executive" && (
         <section className="view-panel executive-layout">
           <div className="kpi-grid">
+            <button className="kpi-card kpi-neutral v2-kpi-button" onClick={()=>showDemands()}><span>Demandas totales</span><strong>{metrics.total}</strong><small>Ver bandeja completa →</small></button>
+            <button className="kpi-card kpi-warn v2-kpi-button" onClick={()=>showDemands("Pendiente")}><span>Prioridad pendiente</span><strong>{metrics.pending}</strong><small>Ver demandas →</small></button>
+            <button className="kpi-card kpi-risk v2-kpi-button" onClick={()=>showDemands("Alta")}><span>Alta prioridad</span><strong>{metrics.high}</strong><small>Ver demandas →</small></button>
+            <KpiCard label="En revisión" value={metrics.review} helper="Estados de revisión" tone="warn" />
             <KpiCard label="Score promedio" value={metrics.averageScore ? metrics.averageScore.toFixed(2) : "0.00"} helper={`Benchmark ${benchmarkScore.toFixed(1)}`} tone={metrics.averageScore >= benchmarkScore ? "ok" : "warn"} />
-            <KpiCard label="Alta prioridad" value={metrics.high} helper={`${percentage(metrics.high, metrics.total)}% del portafolio`} tone="risk" />
-            <KpiCard label="VAN total" value={formatCurrency(metrics.van)} helper="Solo demandas con score" tone="ok" />
+            <KpiCard label="VAN total" value={formatCurrency(metrics.van)} helper="VAN registrado en el portafolio" tone="ok" />
             <KpiCard label="Demandas evaluadas" value={metrics.scored} helper="Demandas priorizadas" tone="neutral" />
           </div>
           <article className="card">
@@ -1203,7 +1236,7 @@ export default function HomePage() {
               <div className="rank-list">
                 {topCases.map((item, index) => {
                   const priority = priorityFromDemand(item);
-                  return <button key={item.demand_id} className="rank-row" onClick={() => { setActiveView("committee"); openEditor(item); }}><span>#{index + 1}</span><strong>{item.request.title}</strong><Pill tone={priorityTone(priority)}>{priority}</Pill><em>{(scoreFromDemand(item) ?? 0).toFixed(2)}</em><small>{formatCurrency(item.financials?.van_usd)}</small></button>;
+                  return <button key={item.demand_id} className="rank-row" onClick={() => { showDemands(); setReadDetail(item); }}><span>#{index + 1}</span><strong>{item.request.title}</strong><Pill tone={priorityTone(priority)}>{priority}</Pill><em>{(scoreFromDemand(item) ?? 0).toFixed(2)}</em><small>{formatCurrency(item.financials?.van_usd)}</small></button>;
                 })}
               </div>
             )}
@@ -1221,6 +1254,7 @@ export default function HomePage() {
               {[{ label: "Política", value: metrics.policyGaps }, { label: "Arquitectura", value: metrics.architectureGaps }, { label: "FinOps", value: metrics.finopsGaps }].map((item) => <div key={item.label} className="bar-item"><span>{item.label}</span><div><i style={{ width: `${Math.min(100, item.value * 12)}%` }} /></div><strong>{item.value}</strong></div>)}
             </div>
           </article>
+          <article className="card v2-recent"><div className="section-title-row"><h2>Demandas recientes</h2><button className="link-button" onClick={()=>showDemands()}>Ver todas →</button></div><div className="data-grid-wrap v2-table"><table className="data-grid"><thead><tr><th>Demanda</th><th>Área</th><th>Estado</th><th>Score / 5</th></tr></thead><tbody>{[...backlog].sort((a,b)=>b.created_at.localeCompare(a.created_at)).slice(0,8).map(item=><tr key={item.demand_id}><td><button className="link-button" onClick={()=>{showDemands();setReadDetail(item);}}>{item.request.title}</button><small>{item.demand_id}</small></td><td>{item.request.requester_area}</td><td><Pill tone={statusTone(item.status)}>{labelize(item.status)}</Pill></td><td>{scoreFromDemand(item)?.toFixed(2) ?? "—"}</td></tr>)}</tbody></table></div></article>
         </section>
       )}
     </main>

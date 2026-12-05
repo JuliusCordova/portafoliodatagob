@@ -27,6 +27,9 @@ type NavigationItem = {
 };
 
 const navigationItems: NavigationItem[] = [
+  { href: "/?view=demands", label: "Demandas", description: "Bandeja y detalle" },
+  { href: "/?view=committee", label: "Evaluación y scoring", description: "Validación operativa", requiredRoles: ["committee_member","data_architect","platform_admin"] },
+  { href: "/agent-governance", label: "Gobierno de IA", description: "AgentOps y trazabilidad" },
   {
     href: "/intake",
     label: "Intake conversacional",
@@ -48,7 +51,7 @@ const navigationItems: NavigationItem[] = [
   },
   {
     href: "/governance-catalog",
-    label: "Catálogo de gobierno",
+    label: "Políticas y arquitectura",
     description: "Mantener políticas, arquitecturas y trazabilidad del catálogo",
     requiredRoles: ["committee_member"],
     strictRoles: true,
@@ -90,6 +93,8 @@ function roleLabel(roles: string[]) {
 
 export default function ProductNavigation() {
   const pathname = usePathname();
+  const [currentUrl, setCurrentUrl] = useState("");
+  useEffect(()=>{const sync=()=>setCurrentUrl(window.location.pathname+window.location.search);sync();window.addEventListener("popstate",sync);return ()=>window.removeEventListener("popstate",sync);},[pathname]);
   const [session, setSession] = useState<WebSession | null>(null);
 
   useEffect(() => {
@@ -113,7 +118,7 @@ export default function ProductNavigation() {
   const roles = useMemo(() => session?.roles ?? [], [session]);
   const currentRoleLabel = roleLabel(roles);
 
-  if (pathname?.startsWith("/agent-governance")) return null;
+
 
   return (
     <nav className={styles.shell} aria-label="ATLAS product navigation">
@@ -127,19 +132,21 @@ export default function ProductNavigation() {
       <div className={styles.links}>
         {[...navigationItems].sort((a, b) => Number(b.href === "/") - Number(a.href === "/")).map((item) => {
           const allowed = hasAccess(roles, item);
-          if (!allowed && item.hiddenWhenRestricted) return null;
+          // Show restricted capabilities as locked, without access to data or actions.
           return (
             <a
               key={item.href}
-              href={item.href}
-              className={`${styles.link} ${allowed ? styles.allowed : styles.restricted} ${pathname === item.href ? styles.active : ""}`}
-              aria-current={pathname === item.href ? "page" : undefined}
+              href={allowed ? item.href : undefined}
+              aria-disabled={!allowed}
+              title={allowed ? item.description : item.guardrail ?? "Acceso restringido"}
+              className={`${styles.link} ${allowed ? styles.allowed : styles.restricted} ${(currentUrl || pathname) === item.href ? styles.active : ""}`}
+              aria-current={(currentUrl || pathname) === item.href ? "page" : undefined}
               aria-label={allowed ? item.label : `${item.label}. ${item.guardrail}`}
             >
-              <span>{item.href === "/intake" ? "Nueva demanda · Intake" : item.label}</span>
-              <small>{allowed ? item.description : item.guardrail ?? item.description}</small>
+              <span>{item.href === "/intake" ? "Nueva demanda" : item.label}</span>
+              
               {item.requiredRoles?.length ? (
-                !allowed ? <em className={styles.accessWarn}>Acceso restringido</em> : null
+                !allowed ? <em className={styles.accessWarn}>Restringido</em> : null
               ) : null}
             </a>
           );

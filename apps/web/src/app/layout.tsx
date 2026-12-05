@@ -2,7 +2,6 @@ import "./globals.css";
 import AgentGovernanceEnhancer from "./components/AgentGovernanceEnhancer";
 import AgentGovernanceEvidenceSections from "./components/AgentGovernanceEvidenceSections";
 import AgentGovernanceNavigationSync from "./components/AgentGovernanceNavigationSync";
-import DemoControls from "./components/DemoControls";
 import ExecutiveDemoRibbon from "./components/ExecutiveDemoRibbon";
 import ProductNavigation from "./components/ProductNavigation";
 import SessionBanner from "./components/SessionBanner";
@@ -30,7 +29,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <AgentGovernanceNavigationSync />
         <AgentGovernanceEnhancer />
         <AgentGovernanceEvidenceSections />
-        <DemoControls />
+        {/* Preview deliberately omits synthetic-data mutation controls. Existing component remains available in source. */}
       </body>
     </html>
   );
