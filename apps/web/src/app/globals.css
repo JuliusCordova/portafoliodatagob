@@ -156,3 +156,29 @@ input:focus, textarea:focus, select:focus { border-color: var(--blue); box-shado
   .app-hero > div, .hero-panel, .card { padding: 18px; border-radius: 20px; }
   .rank-row { grid-template-columns: 36px 1fr; }
 }
+
+/* V2 visual shell; existing routes, forms and API contracts remain unchanged. */
+:root { --bg:#eceff2; --card:#ffffff; --ink:#17212b; --muted:#56616e; --line:#d3dae1; --line-strong:#b9c5cf; --blue:#0f766e; --blue-dark:#164e49; --blue-soft:#e6f5f2; --shadow:0 2px 9px rgba(23,33,43,.06); }
+.v2-shell { display:grid; grid-template-columns:230px minmax(0,1fr); min-height:100vh; align-items:start; }
+.v2-shell:not(:has(> nav)) { grid-template-columns:minmax(0,1fr); }
+.v2-workspace { min-width:0; }
+.v2-workspace .app-shell { width:min(1440px,calc(100% - 32px)); padding:20px 0 32px; }
+.v2-workspace .app-hero { gap:14px; grid-template-columns:minmax(0,1fr) minmax(200px,260px); }
+.v2-workspace .app-hero > div { padding:20px; background:var(--card); }
+.v2-workspace h1 { font-size:clamp(1.55rem,2.6vw,2.35rem); line-height:1.15; letter-spacing:-.035em; }
+.v2-workspace .hero-copy { font-size:.94rem; }
+.v2-workspace .card,.v2-workspace .hero-panel,.v2-workspace .status-card,.v2-workspace .drawer,.v2-workspace .kpi-card,.v2-workspace .app-hero > div { border-radius:14px; }
+.v2-workspace .card { padding:18px; min-width:0; }
+.v2-workspace .view-tabs button { border-radius:10px; min-height:44px; padding:10px; }
+.v2-workspace .primary-action,.v2-workspace .secondary-action,.v2-workspace .danger-action { border-radius:10px; min-height:44px; box-shadow:none; }
+.v2-workspace .filters-row { grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); }
+.v2-workspace .committee-layout { grid-template-columns:minmax(0,1fr) minmax(300px,420px); }
+.v2-workspace .data-grid th { background:#f0f4f6; }
+.v2-workspace .bar-item i { background:#0f766e; }
+.v2-workspace :focus-visible { outline:2px solid #0f766e; outline-offset:3px; }
+.v2-pilot-info { margin:16px; padding:12px; border:1px solid var(--line); border-radius:10px; background:var(--card); }
+.v2-pilot-info summary { cursor:pointer; font-weight:700; }
+@media(max-width:1180px) { .v2-workspace .committee-layout,.v2-workspace .app-hero { grid-template-columns:minmax(0,1fr); } }
+@media(max-width:900px) { .v2-shell { grid-template-columns:minmax(0,1fr); } }
+@media(max-width:720px) { .v2-workspace .app-shell { width:calc(100% - 20px); } .v2-workspace .filters-row { grid-template-columns:1fr; } }
+@media print { .v2-shell { display:block; } .v2-pilot-info { display:none; } }

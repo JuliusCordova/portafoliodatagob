@@ -8,7 +8,7 @@ import ProductNavigation from "./components/ProductNavigation";
 import SessionBanner from "./components/SessionBanner";
 
 export const metadata = {
-  title: "ATLAS DataGob · Executive Pilot",
+  title: "ATLAS DataGob · V2 Preview",
   description: "Executive-ready demand governance cockpit for ATLAS DataGob"
 };
 
@@ -16,10 +16,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="es">
       <body>
-        <ExecutiveDemoRibbon />
-        <SessionBanner />
-        <ProductNavigation />
-        {children}
+        <div className="v2-shell">
+          <ProductNavigation />
+          <div className="v2-workspace">
+            <SessionBanner />
+            {children}
+            <details className="v2-pilot-info">
+              <summary>Información del piloto</summary>
+              <ExecutiveDemoRibbon />
+            </details>
+          </div>
+        </div>
         <AgentGovernanceNavigationSync />
         <AgentGovernanceEnhancer />
         <AgentGovernanceEvidenceSections />

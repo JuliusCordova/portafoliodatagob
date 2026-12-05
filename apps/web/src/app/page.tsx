@@ -329,7 +329,7 @@ function percentage(value: number, total: number) {
 }
 
 export default function HomePage() {
-  const [activeView, setActiveView] = useState<ActiveView>("intake");
+  const [activeView, setActiveView] = useState<ActiveView>("executive");
   const [title, setTitle] = useState("Validación de calidad de clientes para dashboard ejecutivo");
   const [description, setDescription] = useState(
     "Necesitamos integrar datos de clientes desde fuentes operacionales, llevarlos a Bronze, Silver y Gold, crear controles de calidad y publicar un dashboard ejecutivo."
@@ -871,8 +871,8 @@ export default function HomePage() {
     <main className="app-shell">
       <section className="app-hero">
         <div>
-          <p className="eyebrow">ATLAS DataGob · Sprint 11</p>
-          <h1>{activeView === "intake" ? "Intake conversacional del Data Owner" : activeView === "committee" ? "Grilla CRUD y validación del Comité" : "Tablero ejecutivo de priorización"}</h1>
+          <p className="eyebrow">ATLAS DataGob · Portafolio</p>
+          <h1>{activeView === "intake" ? "Intake conversacional del Data Owner" : activeView === "committee" ? "Evaluación de demandas" : "Panel de priorización"}</h1>
           <p className="hero-copy">
             {activeView === "intake"
               ? "El Data Owner registra la solicitud, valor de negocio y supuestos económicos como checklist guiado."
@@ -889,9 +889,9 @@ export default function HomePage() {
       </section>
 
       <nav className="view-tabs" aria-label="Vistas de ATLAS DataGob">
-        <button className={activeView === "intake" ? "active" : ""} onClick={() => setActiveView("intake")}>1 · Intake negocio</button>
-        <button className={activeView === "committee" ? "active" : ""} onClick={() => setActiveView("committee")}>2 · Comité operativo</button>
-        <button className={activeView === "executive" ? "active" : ""} onClick={() => setActiveView("executive")}>3 · Tablero ejecutivo</button>
+        <button className={activeView === "intake" ? "active" : ""} onClick={() => setActiveView("intake")}>Nueva demanda</button>
+        <button className={activeView === "committee" ? "active" : ""} onClick={() => setActiveView("committee")}>Evaluar demandas</button>
+        <button className={activeView === "executive" ? "active" : ""} onClick={() => setActiveView("executive")}>Panel ejecutivo</button>
       </nav>
 
       <section className={`status-card status-${mode}`}>
@@ -1195,7 +1195,7 @@ export default function HomePage() {
             <KpiCard label="Score promedio" value={metrics.averageScore ? metrics.averageScore.toFixed(2) : "0.00"} helper={`Benchmark ${benchmarkScore.toFixed(1)}`} tone={metrics.averageScore >= benchmarkScore ? "ok" : "warn"} />
             <KpiCard label="Alta prioridad" value={metrics.high} helper={`${percentage(metrics.high, metrics.total)}% del portafolio`} tone="risk" />
             <KpiCard label="VAN total" value={formatCurrency(metrics.van)} helper="Solo demandas con score" tone="ok" />
-            <KpiCard label="Scored" value={metrics.scored} helper="Demandas priorizadas" tone="neutral" />
+            <KpiCard label="Demandas evaluadas" value={metrics.scored} helper="Demandas priorizadas" tone="neutral" />
           </div>
           <article className="card">
             <div className="section-title-row"><div><p className="eyebrow small">Top 5</p><h2>Iniciativas priorizadas</h2></div><Pill tone="dark">Comité estratégico</Pill></div>

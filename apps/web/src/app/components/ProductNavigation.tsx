@@ -29,14 +29,14 @@ type NavigationItem = {
 const navigationItems: NavigationItem[] = [
   {
     href: "/intake",
-    label: "Intake conversacional",
+    label: "Nueva demanda",
     description: "Gemini ADK guía y estructura el Caso de Negocio",
     requiredRoles: ["data_owner", "data_steward", "data_architect", "platform_admin"],
     guardrail: "Requiere rol de negocio, stewardship o arquitectura para registrar demanda"
   },
   {
     href: "/",
-    label: "Dashboard principal",
+    label: "Panel principal",
     description: "Backlog, scoring y vista ejecutiva"
   },
   {
@@ -57,14 +57,14 @@ const navigationItems: NavigationItem[] = [
   },
   {
     href: "/sponsor-review",
-    label: "Sponsor review",
+    label: "Revisión ejecutiva",
     description: "Paquete ejecutivo imprimible y evidencia de decisión",
     requiredRoles: ["executive", "committee_member", "data_architect", "platform_admin"],
     guardrail: "Requiere rol ejecutivo, comité o arquitectura para revisar paquetes"
   },
   {
     href: "/sponsor-followup",
-    label: "Sponsor follow-up",
+    label: "Seguimiento",
     description: "SLA, vencimientos y cola ejecutiva de seguimiento",
     requiredRoles: ["executive", "committee_member", "data_architect", "platform_admin"],
     guardrail: "Requiere rol ejecutivo, comité o arquitectura para ver seguimiento sponsor"
@@ -118,27 +118,28 @@ export default function ProductNavigation() {
   return (
     <nav className={styles.shell} aria-label="ATLAS product navigation">
       <div className={styles.brandBlock}>
-        <span className={styles.eyebrow}>ATLAS DataGob</span>
-        <strong>Demand Governance Cockpit</strong>
+        <span className={styles.eyebrow}>ATLAS DataGob · V2</span>
+        <strong>Gestión de demandas</strong>
         <small className={styles.sessionHint}>
           {session ? `${currentRoleLabel} · ${session.user}` : "Sesión cargando"}
         </small>
       </div>
       <div className={styles.links}>
-        {navigationItems.map((item) => {
+        {[...navigationItems].sort((a, b) => Number(b.href === "/") - Number(a.href === "/")).map((item) => {
           const allowed = hasAccess(roles, item);
           if (!allowed && item.hiddenWhenRestricted) return null;
           return (
             <a
               key={item.href}
               href={item.href}
-              className={`${styles.link} ${allowed ? styles.allowed : styles.restricted}`}
+              className={`${styles.link} ${allowed ? styles.allowed : styles.restricted} ${pathname === item.href ? styles.active : ""}`}
+              aria-current={pathname === item.href ? "page" : undefined}
               aria-label={allowed ? item.label : `${item.label}. ${item.guardrail}`}
             >
               <span>{item.label}</span>
               <small>{allowed ? item.description : item.guardrail ?? item.description}</small>
               {item.requiredRoles?.length ? (
-                <em className={allowed ? styles.accessOk : styles.accessWarn}>{allowed ? "Acción habilitada" : "Acceso restringido"}</em>
+                !allowed ? <em className={styles.accessWarn}>Acceso restringido</em> : null
               ) : null}
             </a>
           );
