@@ -51,7 +51,7 @@ const navigationItems: NavigationItem[] = [
   },
   {
     href: "/governance-catalog",
-    label: "Políticas y arquitectura",
+    label: "Patrones y Políticas",
     description: "Mantener políticas, arquitecturas y trazabilidad del catálogo",
     requiredRoles: ["committee_member"],
     strictRoles: true,
