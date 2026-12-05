@@ -905,7 +905,7 @@ export default function HomePage() {
   return (
     <main className="app-shell">
       <header className="v2-page-header">
-        <div><p className="eyebrow">Portafolio / {activeView === "executive" ? "Inicio" : activeView === "demands" ? "Demandas" : activeView === "committee" ? "Evaluación" : "Registro"}</p><h1>{activeView === "executive" ? "Panel principal" : activeView === "demands" ? "Bandeja de demandas" : activeView === "committee" ? "Evaluación de demandas" : "Registro clásico"}</h1><p className="hero-copy">{backlogLoading ? "Sincronizando…" : backlogMessage}</p></div>
+        <div><p className="eyebrow">Portafolio / {activeView === "executive" ? "Inicio" : activeView === "demands" ? "Demandas" : activeView === "committee" ? "Evaluación" : "Registro"}</p><h1>{activeView === "executive" ? "Panel principal" : activeView === "demands" ? "Bandeja de demandas" : activeView === "committee" ? "Evaluación de demandas" : "Registro clásico"}</h1><p className="hero-copy" role="status" aria-live="polite">{backlogLoading ? "Sincronizando…" : activeView === "demands" ? backlogMessage : <>{activeView === "executive" ? backlogMessage : connectionMessage}</>}</p></div>
         <div className="v2-header-actions"><Pill tone={mode === "api" ? "ok" : mode === "error" ? "risk" : "warn"}>{mode === "api" ? "API conectada" : mode === "error" ? "Revisar conexión" : "Sincronizando"}</Pill><button className="secondary-action" disabled={backlogLoading} onClick={() => void loadBacklog()}>Actualizar</button>{canIntake && <a className="primary-action" href="/intake">+ Nueva demanda</a>}</div>
       </header>
       {activeView === "intake" && !canIntake && <EmptyState title="Registro restringido" copy="El registro requiere un rol autorizado." />}
