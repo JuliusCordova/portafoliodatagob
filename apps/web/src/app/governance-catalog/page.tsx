@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import ProductNavigation from "../components/ProductNavigation";
 import styles from "./GovernanceCatalog.module.css";
 
 type CatalogKind = "policies" | "architecture_patterns";
@@ -420,7 +419,6 @@ export default function GovernanceCatalogPage() {
 
   return (
     <main className={styles.page}>
-      <ProductNavigation />
       <section className={styles.hero}>
         <div>
           <span className={styles.eyebrow}>Comité Operativo · Control Plane</span>

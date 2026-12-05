@@ -642,3 +642,10 @@
   .detailWide { grid-column: span 1; }
   .detailHeader, .detailHeaderActions, .detailActions { align-items: flex-start; flex-direction: column; }
 }
+
+/* Match V2 workspace; do not mount a second product navigation. */
+.page{min-width:0;background:transparent;padding:20px 24px 32px;color:var(--ink,#17212b)}
+.hero{margin:0 auto 16px;padding:20px 24px;background:#fff;border:1px solid #dce5e8;border-radius:14px;box-shadow:none;align-items:center}
+.hero h1{font-size:clamp(1.55rem,2.6vw,2.35rem)}.hero p{color:#52616d}.eyebrow{color:#0f766e}.heroMeta{min-width:0;max-width:100%;background:#edf6f5;color:#164e4a;border:1px solid #c5e0dd;border-radius:12px;overflow-wrap:anywhere}.heroMeta span,.heroMeta small{color:#526d6a}
+.tabs,.metrics article,.tableCard,.auditCard,.editor,.detailPanel,.lifecycleGuide>div{border-radius:14px;border-color:#dce5e8;box-shadow:none}.tabs{max-width:100%;overflow:auto}.tabActive,.primaryButton,.primaryLink{background:#0f766e;border-color:#0f766e;color:#fff}.tab{color:#52616d}.lifecycleGuide>div{background:#fff}.lifecycleGuide strong{color:#164e4a}.metrics article{min-width:0}.metrics strong{font-variant-numeric:tabular-nums;font-size:clamp(1rem,1.65vw,1.7rem);overflow-wrap:anywhere}.tableCard th{background:#eff4f5}.tableWrap{max-width:100%;overflow-x:auto}.formGrid input:focus,.formGrid textarea:focus{outline-color:#99d5cc;border-color:#0f766e}.projectTypeOption input{accent-color:#0f766e}.projectTypeSelected,.chip{background:#edf6f5;border-color:#b9dcd7;color:#164e4a}.auditHead span{color:#0f766e}.loadingBar{background:#164e4a}.detailItem{min-width:0;overflow-wrap:anywhere}.detailHeader>div{min-width:0;overflow-wrap:anywhere}
+@media(max-width:900px){.page{padding:14px}.hero{padding:16px}.heroMeta{width:100%}}

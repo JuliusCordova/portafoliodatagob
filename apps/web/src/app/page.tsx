@@ -185,7 +185,7 @@ function KpiCard({ label, value, helper, tone = "neutral" }: { label: string; va
   return (
     <article className={`kpi-card kpi-${tone}`}>
       <span>{label}</span>
-      <strong>{value}</strong>
+      <strong className={typeof value === "string" && value.length > 9 ? "kpi-long-value" : undefined} title={typeof value === "string" ? value : undefined}>{value}</strong>
       <small>{helper}</small>
     </article>
   );
