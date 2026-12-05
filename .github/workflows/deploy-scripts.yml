@@ -19,3 +19,5 @@ jobs:
         run: make validate-pilot-evidence-script
       - name: Validate production promotion gate
         run: make validate-production-promotion-gate-script
+      - name: Validate V2 preview script explicitly
+        run: bash -n scripts/cloud_run/deploy_datagob_v2_web_preview.sh

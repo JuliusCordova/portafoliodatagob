@@ -29,7 +29,7 @@ type NavigationItem = {
 const navigationItems: NavigationItem[] = [
   {
     href: "/intake",
-    label: "Nueva demanda",
+    label: "Intake conversacional",
     description: "Gemini ADK guía y estructura el Caso de Negocio",
     requiredRoles: ["data_owner", "data_steward", "data_architect", "platform_admin"],
     guardrail: "Requiere rol de negocio, stewardship o arquitectura para registrar demanda"
@@ -136,7 +136,7 @@ export default function ProductNavigation() {
               aria-current={pathname === item.href ? "page" : undefined}
               aria-label={allowed ? item.label : `${item.label}. ${item.guardrail}`}
             >
-              <span>{item.label}</span>
+              <span>{item.href === "/intake" ? "Nueva demanda · Intake" : item.label}</span>
               <small>{allowed ? item.description : item.guardrail ?? item.description}</small>
               {item.requiredRoles?.length ? (
                 !allowed ? <em className={styles.accessWarn}>Acceso restringido</em> : null
